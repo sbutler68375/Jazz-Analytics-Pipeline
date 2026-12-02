@@ -1,0 +1,4 @@
+# Rebuilt by Data/build_shot_database.py. GitHub rejects files over 100 MB.
+Data/Cleaned/*.sqlite
+__pycache__/
+*.pyc
