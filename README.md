@@ -22,5 +22,6 @@ Analytics project on how the Utah Jazz shoot, and how well shot distance, type, 
   3. `03_infer_shot_model.ipynb` reports the size and uncertainty of the associations.
   4. `04_check_shot_model.ipynb` checks overlap, unusual shots, and predicted versus actual make rates.
   5. `05_predict_heldout_season.ipynb` tests the model on 2024-25, including Jazz expected makes.
+- `Slide Deck/Presentaion.qmd` is the Quarto slide deck. The numbers and conclusions come from the notebooks above.
 
 Run the notebooks from this folder or from `Notebooks/`. They locate the database by searching upward from the working directory.
