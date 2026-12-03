@@ -1,0 +1,395 @@
+---
+pagetitle: "End to End Jazz Shot Analytics"
+format:
+  revealjs:
+    theme: default
+    width: 1280
+    height: 720
+    slide-level: 2
+    center: false
+    slide-number: c/t
+    transition: none
+    embed-resources: true
+    html-math-method: plain
+execute:
+  echo: false
+  warning: false
+  message: false
+include-in-header:
+  text: |
+    <style>
+      :root {
+        --r-background-color: #ffffff;
+        --r-main-font: "Segoe UI", system-ui, sans-serif;
+        --r-main-font-size: 27px;
+        --r-main-color: #111111;
+        --r-heading-font: "Segoe UI", system-ui, sans-serif;
+        --r-heading-color: #111111;
+        --r-heading-font-weight: 700;
+        --r-heading-text-transform: none;
+        --r-link-color: #6b3fa0;
+        --r-heading2-size: 1.77em;
+      }
+      .reveal .slides section { line-height: 1.29; }
+      .reveal h2 { letter-spacing: -.025em; margin-bottom: .55em; }
+      .reveal p { margin: .57em 0; }
+      .reveal li { margin-bottom: .43em; }
+      .reveal .context { font-size: .78em; color: #4d4d4d; }
+      .reveal .lead { font-size: 1.22em; font-weight: 600; color: #111111; }
+      .reveal .figure-note { font-size: .83em; color: #333333; }
+      .reveal .callout-line {
+        border-top: 2px solid #b79ad9;
+        padding-top: .55em;
+        margin-top: .65em;
+      }
+      .reveal .metric {
+        color: #5b2c91;
+        font-size: 2.6em;
+        font-weight: 750;
+        letter-spacing: -.045em;
+        line-height: 1.05;
+        margin: 0 0 .12em;
+      }
+      .reveal .metric p { margin: 0; }
+      .reveal .metric-block {
+        text-align: center;
+        margin: .6em 0 .7em;
+      }
+
+      /* Title slide */
+      .reveal .title-text h2 {
+        font-size: 2.7em;
+        line-height: 1.05;
+        margin-top: .35em;
+        margin-bottom: .15em;
+        color: #111111;
+        text-align: center;
+      }
+      .reveal .title-sub {
+        font-size: 1em;
+        line-height: 1.4;
+        color: #333333;
+        border-left: 5px solid #5b2c91;
+        padding-left: .8em;
+        max-width: 820px;
+        margin: .3em auto 0;
+      }
+
+      /* Dark summary slide */
+      .reveal .summary-slide { color: #ffffff; }
+      .reveal .summary-slide h2 { color: #d4bff0; font-size: 1.3em; }
+      .reveal .summary-slide .lead {
+        color: #ffffff;
+        font-size: 2.04em;
+        line-height: 1.08;
+        letter-spacing: -.025em;
+        max-width: 1110px;
+      }
+      .reveal .summary-slide .context { color: #d4bff0; }
+      .reveal .summary-slide .metric { color: #c9a6f5; }
+      .reveal .summary-slide .callout-line { border-color: #6b4a99; }
+
+      .reveal .slides table { width: 100%; font-size: .94em; }
+      .reveal .slides table th {
+        background: #ece4f5;
+        color: #2b1650;
+      }
+      .reveal .slides table th, .reveal .slides table td {
+        padding: .32em .55em;
+        border-bottom: 1px solid #d9cce9;
+      }
+      .reveal .slides table th:last-child, .reveal .slides table td:last-child {
+        white-space: nowrap;
+      }
+      .reveal .slide-number {
+        background-color: #111111;
+        color: #ffffff;
+        left: 8px;
+        right: auto;
+      }
+      .reveal .slides .quarto-figure { margin: 0; }
+
+      /* Logo: the image itself is injected by the setup chunk on the first slide */
+      .jazz-bg {
+        background-repeat: no-repeat;
+        background-size: contain;
+        background-position: center;
+      }
+      .jazz-corner {
+        position: fixed;
+        right: 16px;
+        bottom: 12px;
+        width: 110px;
+        height: 70px;
+        z-index: 1000;
+        background-position: right bottom;
+        background-color: rgba(255, 255, 255, 0.92);
+        border-radius: 8px;
+        padding: 4px;
+        box-sizing: content-box;
+      }
+      .jazz-title-logo {
+        width: 320px;
+        height: 190px;
+        margin: .15em auto .35em;
+      }
+      /* Corner logo stays off the title slide only */
+      .jazz-corner.is-hidden,
+      body:has(.reveal section.present.title-text) .jazz-corner,
+      body:has(.reveal section.present .title-text) .jazz-corner {
+        display: none !important;
+      }
+    </style>
+include-after-body:
+  text: |
+    <div class="jazz-corner jazz-bg"></div>
+    <script>
+      (function () {
+        function hideCornerOnTitle() {
+          var corner = document.querySelector(".jazz-corner");
+          if (!corner || !window.Reveal || typeof Reveal.getCurrentSlide !== "function") return;
+          var slide = Reveal.getCurrentSlide();
+          var onTitle = !!(slide && (slide.classList.contains("title-text") || slide.querySelector(".title-text")));
+          corner.classList.toggle("is-hidden", onTitle);
+        }
+        function bind() {
+          if (!window.Reveal || !Reveal.on) return false;
+          Reveal.on("ready", hideCornerOnTitle);
+          Reveal.on("slidechanged", hideCornerOnTitle);
+          hideCornerOnTitle();
+          return true;
+        }
+        if (!bind()) window.addEventListener("load", bind);
+      })();
+    </script>
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(ggplot2)
+
+# Put the purple Jazz logo beside this .qmd file with this exact name.
+logo_file <- "jazz_logo.png"
+if (!file.exists(logo_file)) {
+  stop("Place jazz_logo.png beside this .qmd file before rendering.")
+}
+logo_uri <- knitr::image_uri(logo_file)
+
+# All numbers below come from the pipeline notebooks (01-05), so this
+# document renders without the SQLite database.
+
+ink    <- "#111111"
+purple <- "#5b2c91"
+grey   <- "#7a7a7a"
+
+plot_theme <- theme_minimal(base_size = 16) +
+  theme(
+    text = element_text(colour = ink),
+    axis.text = element_text(colour = "#333333"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    plot.margin = margin(7, 12, 6, 7)
+  )
+
+# Notebook 03: odds ratios with 95% intervals (clustered by player)
+odds <- data.frame(
+  term = c("Distance (per extra foot)", "Three vs. two (same distance)",
+           "Dunk vs. jump shot", "Driving layup vs. jump shot",
+           "Tip layup vs. jump shot", "Fadeaway vs. jump shot",
+           "Turnaround vs. jump shot", "Pull-up vs. jump shot",
+           "Step-back vs. jump shot"),
+  or   = c(0.93, 1.44, 3.37, 0.53, 0.45, 0.69, 0.65, 0.97, 1.02),
+  low  = c(0.93, 1.37, 2.98, 0.50, 0.42, 0.65, 0.59, 0.95, 0.98),
+  high = c(0.94, 1.52, 3.82, 0.56, 0.48, 0.73, 0.70, 1.00, 1.06)
+)
+odds$term <- factor(odds$term, levels = rev(odds$term))
+odds$clear <- ifelse(odds$low <= 1 & odds$high >= 1, "Interval includes 1", "Clear association")
+
+# Notebook 02: estimated make chance, jump shots
+curve <- data.frame(
+  feet   = c(1, 10, 15, 23, 23),
+  chance = c(0.67, 0.52, 0.44, 0.31, 0.40),
+  type   = c(rep("2-point jump shot", 4), "3-point jump shot")
+)
+
+# Notebook 05: Jazz makes in 2024-25, the season the model had not seen.
+jazz <- data.frame(
+  source = factor(c("Jazz made", "Plain guess", "This model"),
+                  levels = c("Jazz made", "Plain guess", "This model")),
+  makes = c(3305, 3453, 3423)
+)
+```
+
+## End to End Jazz Shot Analytics {.title-text data-state="title-state"}
+
+```{r}
+#| label: logo-style
+#| results: asis
+
+# Embeds the logo in the page so it shows without any external file.
+cat(sprintf("<style>.jazz-bg { background-image: url('%s'); }</style>", logo_uri))
+```
+
+<div class="jazz-bg jazz-title-logo"></div>
+
+::: {.title-sub}
+How shot distance, type, and action relate to making baskets. Model fit and trained on every team in the 2022-23 and 2023-24 seasons. Tested on the 2024-25 season.
+:::
+
+## The Pipeline
+
+| Step | Question | Answer |
+|:-----|:---------|:-------|
+| 1. Explore | How do the Jazz shoot vs. the league? | Different shot mix, similar overall make rate |
+| 2. Fit | How do distance, type, and action relate to a make? | Logistic regression |
+| 3. Infer | How big, and how certain? | Odds ratios with 95% intervals |
+| 4. Check | Where does the model break? | Overlap, outliers, 4–9 ft miss |
+| 5. Predict | Does it work on a new season? | Yes, beats the baseline |
+
+## What the Jazz Do Differently
+
+::: {.metric-block}
+::: {.metric}
+38% vs. 42%
+:::
+
+Jazz vs. league mid-range make rate
+
+::: {.context}
+2022–23 and 2023–24. Shares are used instead of counts because the rest of the league took far more shots.
+:::
+:::
+
+- The Jazz make about **47%** of shots, nearly the same as the rest of the league.
+- The difference is **where** they shoot: more paint shots outside the restricted area, fewer mid-range shots.
+- Their mid-range make rate is lower: about **38%** vs. **42%** for the league.
+- Make rate falls with distance for everyone: about two-thirds inside 3 ft, about one-third from 24 ft out.
+
+## How Distance Changes the Odds
+
+::: {.columns}
+::: {.column width="58%"}
+
+```{r}
+#| label: curve-plot
+#| fig-width: 6.6
+#| fig-height: 3.8
+#| out-width: "100%"
+#| fig-alt: "Estimated make chance for a 2-point jump shot falls from 67% at 1 foot to 31% at 23 feet. A 3-point jump shot at 23 feet is 40%."
+
+ggplot(curve, aes(feet, chance, colour = type)) +
+  geom_line(data = subset(curve, type == "2-point jump shot"), linewidth = 1.2) +
+  geom_point(size = 3.4) +
+  geom_text(aes(label = sprintf("%.0f%%", 100 * chance)), vjust = -1,
+            size = 4.8, fontface = "bold", show.legend = FALSE) +
+  scale_colour_manual(values = c(purple, ink)) +
+  scale_x_continuous(breaks = c(1, 10, 15, 23)) +
+  scale_y_continuous(limits = c(0.2, 0.8),
+                     labels = function(x) paste0(100 * x, "%")) +
+  labs(x = "Distance (feet)", y = "Make chance", colour = NULL) +
+  plot_theme +
+  theme(legend.position = "bottom")
+```
+
+:::
+::: {.column width="38%"}
+
+::: {.metric}
+67% to 31%
+:::
+
+A 2-point jump shot, from 1 foot out to 23 feet. Each extra foot makes the shot a little less likely to go in.
+
+::: {.context}
+Logistic regression keeps every estimate between 0% and 100%. Distance, shot type, and action are the inputs.
+:::
+
+:::
+:::
+
+## What Matters Beyond Distance
+
+Same distance, different kind of shot.
+
+```{r}
+#| label: action-plot
+#| fig-width: 10.5
+#| fig-height: 3.6
+#| out-width: "100%"
+#| fig-alt: "At 2 feet a dunk goes in about 86 percent of the time, a jump shot 65 percent, and a driving layup 50 percent. At 15 feet a jump shot is about 44 percent and a fadeaway about 35 percent."
+
+actions <- data.frame(
+  shot = c("Dunk", "Jump shot", "Driving layup",
+           "Jump shot", "Fadeaway", "Turnaround"),
+  chance = c(0.86, 0.65, 0.50, 0.44, 0.35, 0.34),
+  where = c(rep("At 2 feet", 3), rep("At 15 feet", 3))
+)
+actions$shot <- factor(actions$shot, levels = rev(unique(actions$shot)))
+
+ggplot(actions, aes(chance, shot)) +
+  geom_col(fill = purple, width = 0.62) +
+  geom_text(aes(label = sprintf("%.0f%%", 100 * chance)),
+            hjust = -0.15, size = 4.6, fontface = "bold", colour = ink) +
+  facet_wrap(~ where, scales = "free_y") +
+  scale_x_continuous(limits = c(0, 1.08),
+                     labels = function(x) paste0(100 * x, "%")) +
+  labs(x = "Make chance", y = NULL) +
+  plot_theme +
+  theme(strip.text = element_text(face = "bold", colour = ink),
+        panel.grid.major.x = element_line(colour = "#e6e0ee"))
+```
+
+::: {.figure-note}
+At the same spot, a dunk goes in more often than a jump shot, and a fadeaway goes in less often. A pull-up or a step-back looks like a regular jump shot. These are patterns, not causes: the player chooses the shot, and the defender is not in the model.
+:::
+
+## The model on a new season
+
+The earlier slides use 2022–23 and 2023–24, the seasons the model was fit on. Here that same model is applied to 2024–25, a season it never saw.
+
+::: {.columns}
+::: {.column width="58%"}
+
+```{r}
+#| label: jazz-gap-plot
+#| fig-width: 6.6
+#| fig-height: 3.8
+#| out-width: "100%"
+#| fig-alt: "The Jazz made 3,305 shots. A plain guess expected 3,453. This model expected 3,423."
+
+ggplot(jazz, aes(source, makes, fill = source)) +
+  geom_col(width = 0.62, show.legend = FALSE) +
+  geom_text(aes(label = format(makes, big.mark = ",")),
+            vjust = -0.45, colour = ink, size = 4.6, fontface = "bold") +
+  scale_fill_manual(values = c("Jazz made" = ink, "Plain guess" = grey,
+                               "This model" = purple)) +
+  scale_y_continuous(limits = c(0, 4200),
+                     labels = function(x) format(x, big.mark = ",")) +
+  labs(x = NULL, y = "Makes") +
+  plot_theme
+```
+
+:::
+::: {.column width="38%"}
+
+The Jazz made **3,305** of 7,272 shots.
+
+**This model** expected **3,423**. That is 118 too many, mostly from 4–9 feet and from threes at 24–26 feet.
+
+A **plain guess**, the old 47.5% make rate, expected **3,453**.
+
+:::
+:::
+
+## Takeaways
+
+1. **Distance drives the chance of a make.** A 2-point jump shot is about 67% at 1 ft and 31% at 23 ft.
+2. **Action matters most at the rim.** Dunks are far above a jump shot; layups and tip-ins are below it.
+3. **The model generalizes.** It beats a simple average on 2024–25 for the league and for the Jazz.
+4. **Known gaps:** 4–9 ft shots are over-predicted, and the Jazz's 24–26 ft shots went in less often than similar shots elsewhere.
+
+::: {.callout-line}
+**Limits.** No defender, player, or play context is in the model. Expected-make totals check the shot mix. They do not explain why a shot fell.
+:::
